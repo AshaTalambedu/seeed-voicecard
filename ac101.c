@@ -955,10 +955,11 @@ void ac101_aif_shutdown(struct snd_pcm_substream *substream, struct snd_soc_dai 
 
 	AC101_DBG("stream = %s, play: %d, capt: %d, active: %d\n", 
 		snd_pcm_stream_str(substream),
-		codec_dai->playback_active, codec_dai->capture_active,
-		codec_dai->active);
+		snd_soc_dai_stream_active(codec_dai, SNDRV_PCM_STREAM_PLAYBACK),
+		snd_soc_dai_stream_active(codec_dai, SNDRV_PCM_STREAM_CAPTURE),
+		snd_soc_dai_stream_active(codec_dai, SNDRV_PCM_STREAM_PLAYBACK) || snd_soc_dai_stream_active(codec_dai, SNDRV_PCM_STREAM_CAPTURE));
 
-	if (!codec_dai->active) {
+	if (!(snd_soc_dai_stream_active(codec_dai, SNDRV_PCM_STREAM_PLAYBACK) || snd_soc_dai_stream_active(codec_dai, SNDRV_PCM_STREAM_CAPTURE))) {
 		ac10x->aif1_clken = 1;
 		ac101_aif1clk(codec, SND_SOC_DAPM_POST_PMD, 0);
 	} else {
@@ -1080,7 +1081,7 @@ int ac101_hw_params(struct snd_pcm_substream *substream,
 	freq_out = _FREQ_24_576K;
 	for (i = 0; i < ARRAY_SIZE(codec_aif1_fs); i++) {
 		if (codec_aif1_fs[i].samp_rate == params_rate(params)) {
-			if (codec_dai->capture_active && dmic_used && codec_aif1_fs[i].samp_rate == 44100) {
+			if (snd_soc_dai_stream_active(codec_dai, SNDRV_PCM_STREAM_CAPTURE) && dmic_used && codec_aif1_fs[i].samp_rate == 44100) {
 				ac101_update_bits(codec, AIF_SR_CTRL, (0xf<<AIF1_FS), (0x4<<AIF1_FS));
 			} else {
 				ac101_update_bits(codec, AIF_SR_CTRL, (0xf<<AIF1_FS), ((codec_aif1_fs[i].srbit)<<AIF1_FS));
@@ -1236,7 +1237,7 @@ int ac101_audio_startup(struct snd_pcm_substream *substream,
 	return 0;
 }
 
-#if _MASTER_MULTI_CODEC == _MASTER_AC101
+#if 0
 static int ac101_set_clock(int y_start_n_stop) {
 	int r;
 
@@ -1406,7 +1407,7 @@ int ac101_codec_probe(struct snd_soc_codec *codec)
 	mutex_init(&ac10x->dac_mutex);
 
 	#if _MASTER_MULTI_CODEC == _MASTER_AC101
-	seeed_voice_card_register_set_clock(SNDRV_PCM_STREAM_PLAYBACK, ac101_set_clock);
+	//seeed_voice_card_register_set_clock(SNDRV_PCM_STREAM_PLAYBACK, ac101_set_clock);
 	#endif
 
 	set_configuration(ac10x->codec);
